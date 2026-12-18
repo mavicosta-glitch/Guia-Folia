@@ -1,8 +1,18 @@
 import type {
   AnuncioBanner,
+  CategoriaLocalItem,
   ConfiguracoesSite,
   ContatoEmergencia,
 } from "@/types";
+
+export const DEFAULT_CATEGORIAS_LOCAIS: CategoriaLocalItem[] = [
+  { id: "cat-1", nome: "Farmácia", ordem: 1, ativo: true },
+  { id: "cat-2", nome: "Customização", ordem: 2, ativo: true },
+  { id: "cat-3", nome: "Restaurante", ordem: 3, ativo: true },
+  { id: "cat-4", nome: "Posto Médico", ordem: 4, ativo: true },
+  { id: "cat-5", nome: "Táxi/Transfer", ordem: 5, ativo: true },
+  { id: "cat-6", nome: "Beleza Express", ordem: 6, ativo: true },
+];
 
 export const DEFAULT_CONFIG: ConfiguracoesSite = {
   id: 1,

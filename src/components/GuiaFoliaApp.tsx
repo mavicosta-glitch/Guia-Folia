@@ -7,6 +7,7 @@ import type {
   AbaAtiva,
   AnuncioBanner,
   Bloco,
+  CategoriaLocalItem,
   Circuito,
   ConfiguracoesSite,
   ContatoEmergencia,
@@ -25,6 +26,7 @@ import { ServicosTab } from "./ServicosTab";
 interface GuiaFoliaAppProps {
   blocos: Bloco[];
   locais: LocalServico[];
+  categorias: CategoriaLocalItem[];
   anuncios: AnuncioBanner[];
   emergencias: ContatoEmergencia[];
   config: ConfiguracoesSite;
@@ -33,6 +35,7 @@ interface GuiaFoliaAppProps {
 export function GuiaFoliaApp({
   blocos,
   locais,
+  categorias,
   anuncios,
   emergencias,
   config,
@@ -105,11 +108,7 @@ export function GuiaFoliaApp({
       setItemSelecionadoMapa((atual) => {
         if (!atual || atual.kind !== "local") return atual;
         if (novaCategoria === "Todos") return atual;
-        const corresponde =
-          novaCategoria === "Táxi"
-            ? atual.item.categoria === "Táxi/Transfer"
-            : atual.item.categoria === novaCategoria;
-        return corresponde ? atual : null;
+        return atual.item.categoria === novaCategoria ? atual : null;
       });
     },
     []
@@ -162,6 +161,7 @@ export function GuiaFoliaApp({
       {abaAtiva === "mapa" && (
         <MapaTab
           locais={locais}
+          categorias={categorias}
           categoriaSelecionada={categoriaMapa}
           blocoFocado={blocoFocado}
           itemSelecionado={itemSelecionadoMapa}

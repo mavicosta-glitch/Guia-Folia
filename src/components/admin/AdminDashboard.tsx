@@ -19,10 +19,12 @@ import {
   Settings,
   Star,
   Sun,
+  Tag,
 } from "lucide-react";
 import type {
   AnuncioBanner,
   Bloco,
+  CategoriaLocalItem,
   ConfiguracoesSite,
   ContatoEmergencia,
   LocalServico,
@@ -34,18 +36,24 @@ import {
 import {
   mapAnuncioRow,
   mapBlocoRow,
+  mapCategoriaLocalRow,
   mapConfigRow,
   mapEmergenciaRow,
   mapLocalRow,
   type AnuncioRow,
   type BlocoRow,
+  type CategoriaLocalRow,
   type ConfigRow,
   type EmergenciaRow,
   type LocalRow,
 } from "@/lib/supabase/mappers";
-import { DEFAULT_CONFIG } from "@/lib/supabase/defaults";
+import {
+  DEFAULT_CATEGORIAS_LOCAIS,
+  DEFAULT_CONFIG,
+} from "@/lib/supabase/defaults";
 import { AdminBlocosManager } from "./AdminBlocosManager";
 import { AdminLocaisManager } from "./AdminLocaisManager";
+import { AdminCategoriasManager } from "./AdminCategoriasManager";
 import { AdminAnunciosManager } from "./AdminAnunciosManager";
 import { AdminEmergenciasManager } from "./AdminEmergenciasManager";
 import { AdminConfigManager } from "./AdminConfigManager";
@@ -54,6 +62,7 @@ type AdminSection =
   | "resumo"
   | "blocos"
   | "locais"
+  | "categorias"
   | "anuncios"
   | "emergencias"
   | "config";
@@ -83,6 +92,9 @@ export function AdminDashboard() {
 
   const [blocos, setBlocos] = useState<Bloco[]>([]);
   const [locais, setLocais] = useState<LocalServico[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaLocalItem[]>(
+    DEFAULT_CATEGORIAS_LOCAIS
+  );
   const [anuncios, setAnuncios] = useState<AnuncioBanner[]>([]);
   const [emergencias, setEmergencias] = useState<ContatoEmergencia[]>([]);
   const [config, setConfig] = useState<ConfiguracoesSite>(DEFAULT_CONFIG);
@@ -100,37 +112,49 @@ export function AdminDashboard() {
     setSchemaError(null);
     try {
       const supabase = getSupabaseBrowserClient();
-      const [blocosRes, locaisRes, anunciosRes, emergenciasRes, configRes] =
-        await Promise.all([
-          supabase
-            .from("blocos")
-            .select("*")
-            .order("ordem", { ascending: true })
-            .order("horario", { ascending: true }),
-          supabase
-            .from("locais")
-            .select("*")
-            .order("is_patrocinado", { ascending: false })
-            .order("nome", { ascending: true }),
-          supabase
-            .from("anuncios")
-            .select("*")
-            .order("ordem", { ascending: true })
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("emergencias")
-            .select("*")
-            .order("ordem", { ascending: true }),
-          supabase
-            .from("configuracoes_site")
-            .select("*")
-            .eq("id", 1)
-            .maybeSingle(),
-        ]);
+      const [
+        blocosRes,
+        locaisRes,
+        categoriasRes,
+        anunciosRes,
+        emergenciasRes,
+        configRes,
+      ] = await Promise.all([
+        supabase
+          .from("blocos")
+          .select("*")
+          .order("ordem", { ascending: true })
+          .order("horario", { ascending: true }),
+        supabase
+          .from("locais")
+          .select("*")
+          .order("is_patrocinado", { ascending: false })
+          .order("nome", { ascending: true }),
+        supabase
+          .from("categorias_locais")
+          .select("*")
+          .order("ordem", { ascending: true })
+          .order("nome", { ascending: true }),
+        supabase
+          .from("anuncios")
+          .select("*")
+          .order("ordem", { ascending: true })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("emergencias")
+          .select("*")
+          .order("ordem", { ascending: true }),
+        supabase
+          .from("configuracoes_site")
+          .select("*")
+          .eq("id", 1)
+          .maybeSingle(),
+      ]);
 
       const firstError =
         blocosRes.error ||
         locaisRes.error ||
+        categoriasRes.error ||
         anunciosRes.error ||
         emergenciasRes.error ||
         configRes.error;
@@ -142,6 +166,11 @@ export function AdminDashboard() {
 
       setBlocos(((blocosRes.data ?? []) as BlocoRow[]).map(mapBlocoRow));
       setLocais(((locaisRes.data ?? []) as LocalRow[]).map(mapLocalRow));
+      setCategorias(
+        ((categoriasRes.data ?? []) as CategoriaLocalRow[]).map(
+          mapCategoriaLocalRow
+        )
+      );
       setAnuncios(
         ((anunciosRes.data ?? []) as AnuncioRow[]).map(mapAnuncioRow)
       );
@@ -379,6 +408,12 @@ export function AdminDashboard() {
       label: "Locais & Mapa",
       Icon: MapPin,
       count: locais.length,
+    },
+    {
+      id: "categorias",
+      label: "Categorias",
+      Icon: Tag,
+      count: categorias.length,
     },
     {
       id: "anuncios",
@@ -711,6 +746,17 @@ export function AdminDashboard() {
 
           {section === "locais" && (
             <AdminLocaisManager
+              locais={locais}
+              categorias={categorias}
+              onRefresh={loadAllData}
+              onOpenCategorias={() => setSection("categorias")}
+              onNotify={showToast}
+            />
+          )}
+
+          {section === "categorias" && (
+            <AdminCategoriasManager
+              categorias={categorias}
               locais={locais}
               onRefresh={loadAllData}
               onNotify={showToast}

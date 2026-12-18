@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { MapPin, Star } from "lucide-react";
 import type {
   Bloco,
+  CategoriaLocalItem,
   FiltroCategoriaMapa,
   ItemSelecionadoMapa,
   LocalServico,
@@ -27,27 +28,17 @@ const LeafletMapView = dynamic(() => import("./LeafletMapView"), {
   ),
 });
 
-const CATEGORIAS_MAPA: FiltroCategoriaMapa[] = [
-  "Todos",
-  "Farmácia",
-  "Customização",
-  "Restaurante",
-  "Posto Médico",
-  "Táxi",
-  "Beleza Express",
-];
-
 function matchCategoria(
   local: LocalServico,
   filtro: FiltroCategoriaMapa
 ): boolean {
   if (filtro === "Todos") return true;
-  if (filtro === "Táxi") return local.categoria === "Táxi/Transfer";
   return local.categoria === filtro;
 }
 
 interface MapaTabProps {
   locais: LocalServico[];
+  categorias: CategoriaLocalItem[];
   categoriaSelecionada: FiltroCategoriaMapa;
   blocoFocado: Bloco | null;
   itemSelecionado: ItemSelecionadoMapa | null;
@@ -60,6 +51,7 @@ interface MapaTabProps {
 
 export function MapaTab({
   locais,
+  categorias,
   categoriaSelecionada,
   blocoFocado,
   itemSelecionado,
@@ -69,6 +61,16 @@ export function MapaTab({
   onSelectBloco,
   onClearSelection,
 }: MapaTabProps) {
+  const categoriasMapa = useMemo(() => {
+    const lista: string[] = ["Todos"];
+    for (const cat of categorias) {
+      if (cat.ativo && !lista.includes(cat.nome)) {
+        lista.push(cat.nome);
+      }
+    }
+    return lista;
+  }, [categorias]);
+
   const locaisFiltrados = useMemo(
     () => locais.filter((local) => matchCategoria(local, categoriaSelecionada)),
     [locais, categoriaSelecionada]
@@ -83,7 +85,7 @@ export function MapaTab({
           aria-label="Filtrar serviços no mapa por categoria"
           className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-1 md:py-1.5 md:px-1.5 rounded-2xl bg-white/95 backdrop-blur-xs border border-slate-200 shadow-md"
         >
-          {CATEGORIAS_MAPA.map((categoria) => {
+          {categoriasMapa.map((categoria) => {
             const ativo = categoriaSelecionada === categoria;
             return (
               <button

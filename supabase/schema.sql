@@ -87,21 +87,32 @@ before update on public.blocos
 for each row execute function public.set_updated_at();
 
 -- ============================================================================
+-- 2.5 TABELA: categorias_locais (Categorias dinâmicas de estabelecimentos)
+-- ============================================================================
+create table if not exists public.categorias_locais (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null unique check (char_length(btrim(nome)) > 0),
+  ordem integer not null default 0,
+  ativo boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_categorias_locais_ativo_ordem
+  on public.categorias_locais (ativo, ordem, nome);
+
+drop trigger if exists trg_categorias_locais_updated_at on public.categorias_locais;
+create trigger trg_categorias_locais_updated_at
+before update on public.categorias_locais
+for each row execute function public.set_updated_at();
+
+-- ============================================================================
 -- 3. TABELA: locais (Estabelecimentos no mapa e Destaques Patrocinados)
 -- ============================================================================
 create table if not exists public.locais (
   id uuid primary key default gen_random_uuid(),
   nome text not null,
-  categoria text not null check (
-    categoria in (
-      'Farmácia',
-      'Customização',
-      'Restaurante',
-      'Posto Médico',
-      'Táxi/Transfer',
-      'Beleza Express'
-    )
-  ),
+  categoria text not null references public.categorias_locais (nome) on update cascade on delete restrict,
   bairro text not null,
   endereco text not null,
   horario text not null,
@@ -187,11 +198,12 @@ for each row execute function public.set_updated_at();
 -- Admin logado (authenticated): leitura completa + inserir, editar e excluir.
 -- ============================================================================
 grant usage on schema public to anon, authenticated;
-grant select on public.configuracoes_site, public.blocos, public.locais, public.anuncios, public.emergencias to anon;
-grant all on public.configuracoes_site, public.blocos, public.locais, public.anuncios, public.emergencias to authenticated;
+grant select on public.configuracoes_site, public.blocos, public.categorias_locais, public.locais, public.anuncios, public.emergencias to anon;
+grant all on public.configuracoes_site, public.blocos, public.categorias_locais, public.locais, public.anuncios, public.emergencias to authenticated;
 
 alter table public.configuracoes_site enable row level security;
 alter table public.blocos enable row level security;
+alter table public.categorias_locais enable row level security;
 alter table public.locais enable row level security;
 alter table public.anuncios enable row level security;
 alter table public.emergencias enable row level security;
@@ -220,6 +232,20 @@ create policy "Leitura publica blocos ativos"
 drop policy if exists "Admin gerencia blocos" on public.blocos;
 create policy "Admin gerencia blocos"
   on public.blocos for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- categorias_locais
+drop policy if exists "Leitura publica categorias_locais ativas" on public.categorias_locais;
+create policy "Leitura publica categorias_locais ativas"
+  on public.categorias_locais for select
+  to anon
+  using (ativo = true);
+
+drop policy if exists "Admin gerencia categorias_locais" on public.categorias_locais;
+create policy "Admin gerencia categorias_locais"
+  on public.categorias_locais for all
   to authenticated
   using (true)
   with check (true);
@@ -331,6 +357,17 @@ select * from (values
   ('Arrastão do Terreiro', 'Carlinhos Brown & Timbalada', '09/02', '16:00', 'Pipoca', 'Pelourinho', -12.9728, -38.5096, 10)
 ) as v(nome, artista, dia, horario, tipo, circuito, lat, lng, ordem)
 where not exists (select 1 from public.blocos limit 1);
+
+-- Categorias iniciais de estabelecimentos
+insert into public.categorias_locais (nome, ordem, ativo)
+values
+  ('Farmácia', 1, true),
+  ('Customização', 2, true),
+  ('Restaurante', 3, true),
+  ('Posto Médico', 4, true),
+  ('Táxi/Transfer', 5, true),
+  ('Beleza Express', 6, true)
+on conflict (nome) do nothing;
 
 -- 12 Locais / Serviços iniciais (5 patrocinados + 7 gratuitos)
 insert into public.locais (nome, categoria, bairro, endereco, horario, whatsapp, is_patrocinado, imagem_url, lat, lng)

@@ -1,6 +1,7 @@
 import type {
   AnuncioBanner,
   Bloco,
+  CategoriaLocalItem,
   ConfiguracoesSite,
   ContatoEmergencia,
   LocalServico,
@@ -23,6 +24,13 @@ export interface BlocoRow {
   lng: number;
   ativo: boolean;
   ordem: number;
+}
+
+export interface CategoriaLocalRow {
+  id: string;
+  nome: string;
+  ordem: number;
+  ativo: boolean;
 }
 
 export interface LocalRow {
@@ -93,6 +101,17 @@ export function mapBlocoRow(row: BlocoRow): Bloco {
     lng: Number(row.lng),
     ativo: row.ativo,
     ordem: row.ordem,
+  };
+}
+
+export function mapCategoriaLocalRow(
+  row: CategoriaLocalRow
+): CategoriaLocalItem {
+  return {
+    id: row.id,
+    nome: row.nome,
+    ordem: Number(row.ordem ?? 0),
+    ativo: Boolean(row.ativo),
   };
 }
 

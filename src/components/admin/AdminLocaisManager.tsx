@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   BadgeCheck,
   Camera,
+  Check,
   Clock,
   Eye,
   EyeOff,
@@ -14,27 +15,20 @@ import {
   Plus,
   Search,
   Star,
+  Tag,
   Trash2,
+  X,
 } from "lucide-react";
-import type { CategoriaLocal, LocalServico } from "@/types";
+import type { CategoriaLocalItem, LocalServico } from "@/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { normalizeText } from "@/lib/links";
 import { AdminModal } from "./AdminModal";
 import { AdminCoordPicker } from "./AdminCoordPicker";
 import { AdminFotosGalleryUpload } from "./AdminFotosGalleryUpload";
 
-const CATEGORIAS: CategoriaLocal[] = [
-  "Farmácia",
-  "Customização",
-  "Restaurante",
-  "Posto Médico",
-  "Táxi/Transfer",
-  "Beleza Express",
-];
-
 interface LocalFormState {
   nome: string;
-  categoria: CategoriaLocal;
+  categoria: string;
   bairro: string;
   endereco: string;
   horario: string;
@@ -48,7 +42,7 @@ interface LocalFormState {
 
 const EMPTY_FORM: LocalFormState = {
   nome: "",
-  categoria: "Restaurante",
+  categoria: "",
   bairro: "Barra",
   endereco: "",
   horario: "09:00 às 22:00",
@@ -62,17 +56,21 @@ const EMPTY_FORM: LocalFormState = {
 
 interface AdminLocaisManagerProps {
   locais: LocalServico[];
+  categorias: CategoriaLocalItem[];
   onRefresh: () => Promise<void>;
+  onOpenCategorias: () => void;
   onNotify: (type: "success" | "error", text: string) => void;
 }
 
 export function AdminLocaisManager({
   locais,
+  categorias,
   onRefresh,
+  onOpenCategorias,
   onNotify,
 }: AdminLocaisManagerProps) {
   const [busca, setBusca] = useState("");
-  const [filtroCat, setFiltroCat] = useState<"Todas" | CategoriaLocal>("Todas");
+  const [filtroCat, setFiltroCat] = useState<string>("Todas");
   const [filtroTipo, setFiltroTipo] = useState<
     "todos" | "patrocinados" | "gratuitos"
   >("todos");
@@ -82,6 +80,21 @@ export function AdminLocaisManager({
   const [form, setForm] = useState<LocalFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Criação rápida inline de nova categoria dentro do modal da empresa
+  const [showQuickCat, setShowQuickCat] = useState(false);
+  const [quickCatNome, setQuickCatNome] = useState("");
+  const [creatingQuickCat, setCreatingQuickCat] = useState(false);
+
+  const nomesCategorias = useMemo(() => {
+    const lista = categorias.map((c) => c.nome);
+    for (const local of locais) {
+      if (local.categoria && !lista.includes(local.categoria)) {
+        lista.push(local.categoria);
+      }
+    }
+    return lista;
+  }, [categorias, locais]);
 
   const filtrados = useMemo(() => {
     const termo = normalizeText(busca);
@@ -99,7 +112,13 @@ export function AdminLocaisManager({
 
   const openCreate = (patrocinadoPadrao = false) => {
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, isPatrocinado: patrocinadoPadrao });
+    setShowQuickCat(false);
+    setQuickCatNome("");
+    setForm({
+      ...EMPTY_FORM,
+      categoria: nomesCategorias[0] ?? "Restaurante",
+      isPatrocinado: patrocinadoPadrao,
+    });
     setModalOpen(true);
   };
 
@@ -112,6 +131,8 @@ export function AdminLocaisManager({
           : [];
 
     setEditingId(local.id);
+    setShowQuickCat(false);
+    setQuickCatNome("");
     setForm({
       nome: local.nome,
       categoria: local.categoria,
@@ -126,6 +147,48 @@ export function AdminLocaisManager({
       ativo: local.ativo ?? true,
     });
     setModalOpen(true);
+  };
+
+  const handleQuickCreateCategoria = async () => {
+    const nomeLimpo = quickCatNome.trim();
+    if (!nomeLimpo) return;
+
+    setCreatingQuickCat(true);
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const proximaOrdem =
+        categorias.reduce((max, c) => Math.max(max, c.ordem), 0) + 1;
+
+      const { error } = await supabase.from("categorias_locais").insert({
+        nome: nomeLimpo,
+        ordem: proximaOrdem,
+        ativo: true,
+      });
+
+      if (error) {
+        if (error.code === "23505") {
+          setForm((prev) => ({ ...prev, categoria: nomeLimpo }));
+          setShowQuickCat(false);
+          setQuickCatNome("");
+          onNotify("success", `Categoria "${nomeLimpo}" já existia e foi selecionada!`);
+          return;
+        }
+        throw error;
+      }
+
+      await onRefresh();
+      setForm((prev) => ({ ...prev, categoria: nomeLimpo }));
+      setShowQuickCat(false);
+      setQuickCatNome("");
+      onNotify("success", `Nova categoria "${nomeLimpo}" criada e selecionada!`);
+    } catch (err) {
+      onNotify(
+        "error",
+        err instanceof Error ? err.message : "Erro ao criar categoria."
+      );
+    } finally {
+      setCreatingQuickCat(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -280,6 +343,14 @@ export function AdminLocaisManager({
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <button
             type="button"
+            onClick={onOpenCategorias}
+            className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-sm font-bold shadow-2xs cursor-pointer transition"
+          >
+            <Tag className="h-4 w-4 text-[#FF5A1F]" aria-hidden="true" />
+            Categorias
+          </button>
+          <button
+            type="button"
             onClick={() => openCreate(true)}
             className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl bg-[#EAB308] hover:bg-amber-400 text-slate-950 text-sm font-extrabold shadow-xs cursor-pointer transition"
           >
@@ -314,14 +385,12 @@ export function AdminLocaisManager({
         </div>
         <select
           value={filtroCat}
-          onChange={(e) =>
-            setFiltroCat(e.target.value as "Todas" | CategoriaLocal)
-          }
+          onChange={(e) => setFiltroCat(e.target.value)}
           aria-label="Filtrar por categoria"
           className="h-10 rounded-xl bg-white border border-slate-300 px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#FF5A1F]"
         >
           <option value="Todas">Todas as categorias</option>
-          {CATEGORIAS.map((cat) => (
+          {nomesCategorias.map((cat) => (
             <option key={cat} value={cat}>
               {cat}
             </option>
@@ -523,25 +592,78 @@ export function AdminLocaisManager({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Categoria *
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Categoria *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickCat((prev) => !prev)}
+                  className="text-[11px] font-extrabold text-[#D9410C] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3 stroke-[2.6]" />
+                  Nova categoria
+                </button>
+              </div>
               <select
+                required
                 value={form.categoria}
                 onChange={(e) =>
                   setForm({
                     ...form,
-                    categoria: e.target.value as CategoriaLocal,
+                    categoria: e.target.value,
                   })
                 }
                 className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-[#FF5A1F]"
               >
-                {CATEGORIAS.map((cat) => (
+                {nomesCategorias.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
                 ))}
               </select>
+
+              {showQuickCat && (
+                <div className="mt-2 flex items-center gap-1.5 p-2 rounded-xl bg-orange-50 border border-[#FF5A1F]/40">
+                  <input
+                    type="text"
+                    value={quickCatNome}
+                    onChange={(e) => setQuickCatNome(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleQuickCreateCategoria();
+                      }
+                    }}
+                    placeholder="Ex: Bar/Balada, Hotel..."
+                    className="flex-1 h-8 rounded-lg bg-white border border-slate-300 px-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#FF5A1F]"
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingQuickCat || !quickCatNome.trim()}
+                    onClick={() => void handleQuickCreateCategoria()}
+                    className="h-8 px-2.5 rounded-lg bg-[#FF5A1F] hover:bg-[#E54810] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {creatingQuickCat ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Check className="h-3.5 w-3.5" />
+                    )}
+                    Criar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQuickCat(false);
+                      setQuickCatNome("");
+                    }}
+                    aria-label="Fechar nova categoria"
+                    className="h-8 w-8 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

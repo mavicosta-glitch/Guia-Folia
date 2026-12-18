@@ -4,6 +4,7 @@ import locaisFallback from "@/data/locais.json";
 import type { Bloco, LocalServico, SiteDataBundle } from "@/types";
 import {
   DEFAULT_ANUNCIOS,
+  DEFAULT_CATEGORIAS_LOCAIS,
   DEFAULT_CONFIG,
   DEFAULT_EMERGENCIAS,
 } from "./defaults";
@@ -15,11 +16,13 @@ import {
 import {
   mapAnuncioRow,
   mapBlocoRow,
+  mapCategoriaLocalRow,
   mapConfigRow,
   mapEmergenciaRow,
   mapLocalRow,
   type AnuncioRow,
   type BlocoRow,
+  type CategoriaLocalRow,
   type ConfigRow,
   type EmergenciaRow,
   type LocalRow,
@@ -28,6 +31,7 @@ import {
 export const FALLBACK_SITE_DATA: SiteDataBundle = {
   blocos: blocosFallback as Bloco[],
   locais: locaisFallback as LocalServico[],
+  categorias: DEFAULT_CATEGORIAS_LOCAIS,
   anuncios: DEFAULT_ANUNCIOS,
   emergencias: DEFAULT_EMERGENCIAS,
   config: DEFAULT_CONFIG,
@@ -59,41 +63,54 @@ export async function getSiteData(): Promise<SiteDataBundle> {
       },
     });
 
-    const [blocosRes, locaisRes, anunciosRes, emergenciasRes, configRes] =
-      await Promise.all([
-        supabase
-          .from("blocos")
-          .select("*")
-          .eq("ativo", true)
-          .order("ordem", { ascending: true })
-          .order("horario", { ascending: true }),
-        supabase
-          .from("locais")
-          .select("*")
-          .eq("ativo", true)
-          .order("is_patrocinado", { ascending: false })
-          .order("nome", { ascending: true }),
-        supabase
-          .from("anuncios")
-          .select("*")
-          .eq("ativo", true)
-          .order("ordem", { ascending: true })
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("emergencias")
-          .select("*")
-          .eq("ativo", true)
-          .order("ordem", { ascending: true }),
-        supabase
-          .from("configuracoes_site")
-          .select("*")
-          .eq("id", 1)
-          .maybeSingle(),
-      ]);
+    const [
+      blocosRes,
+      locaisRes,
+      categoriasRes,
+      anunciosRes,
+      emergenciasRes,
+      configRes,
+    ] = await Promise.all([
+      supabase
+        .from("blocos")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem", { ascending: true })
+        .order("horario", { ascending: true }),
+      supabase
+        .from("locais")
+        .select("*")
+        .eq("ativo", true)
+        .order("is_patrocinado", { ascending: false })
+        .order("nome", { ascending: true }),
+      supabase
+        .from("categorias_locais")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem", { ascending: true })
+        .order("nome", { ascending: true }),
+      supabase
+        .from("anuncios")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem", { ascending: true })
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("emergencias")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem", { ascending: true }),
+      supabase
+        .from("configuracoes_site")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle(),
+    ]);
 
     const anyError =
       blocosRes.error ||
       locaisRes.error ||
+      categoriasRes.error ||
       anunciosRes.error ||
       emergenciasRes.error ||
       configRes.error;
@@ -106,6 +123,11 @@ export async function getSiteData(): Promise<SiteDataBundle> {
         locais: locaisRes.error
           ? FALLBACK_SITE_DATA.locais
           : ((locaisRes.data ?? []) as LocalRow[]).map(mapLocalRow),
+        categorias: categoriasRes.error
+          ? FALLBACK_SITE_DATA.categorias
+          : ((categoriasRes.data ?? []) as CategoriaLocalRow[]).map(
+              mapCategoriaLocalRow
+            ),
         anuncios: anunciosRes.error
           ? FALLBACK_SITE_DATA.anuncios
           : ((anunciosRes.data ?? []) as AnuncioRow[]).map(mapAnuncioRow),
@@ -125,6 +147,9 @@ export async function getSiteData(): Promise<SiteDataBundle> {
     return {
       blocos: ((blocosRes.data ?? []) as BlocoRow[]).map(mapBlocoRow),
       locais: ((locaisRes.data ?? []) as LocalRow[]).map(mapLocalRow),
+      categorias: ((categoriasRes.data ?? []) as CategoriaLocalRow[]).map(
+        mapCategoriaLocalRow
+      ),
       anuncios: ((anunciosRes.data ?? []) as AnuncioRow[]).map(mapAnuncioRow),
       emergencias: ((emergenciasRes.data ?? []) as EmergenciaRow[]).map(
         mapEmergenciaRow

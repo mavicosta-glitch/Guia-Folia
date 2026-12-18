@@ -34,13 +34,14 @@ export interface Bloco {
   ordem?: number;
 }
 
-export type CategoriaLocal =
-  | "Farmácia"
-  | "Customização"
-  | "Restaurante"
-  | "Posto Médico"
-  | "Táxi/Transfer"
-  | "Beleza Express";
+export type CategoriaLocal = string;
+
+export interface CategoriaLocalItem {
+  id: string;
+  nome: string;
+  ordem: number;
+  ativo: boolean;
+}
 
 export interface LocalServico {
   id: string;
@@ -106,6 +107,7 @@ export interface ConfiguracoesSite {
 export interface SiteDataBundle {
   blocos: Bloco[];
   locais: LocalServico[];
+  categorias: CategoriaLocalItem[];
   anuncios: AnuncioBanner[];
   emergencias: ContatoEmergencia[];
   config: ConfiguracoesSite;
@@ -114,14 +116,7 @@ export interface SiteDataBundle {
 
 export type AbaAtiva = "programacao" | "mapa" | "servicos";
 
-export type FiltroCategoriaMapa =
-  | "Todos"
-  | "Farmácia"
-  | "Customização"
-  | "Restaurante"
-  | "Posto Médico"
-  | "Táxi"
-  | "Beleza Express";
+export type FiltroCategoriaMapa = string;
 
 export type ItemSelecionadoMapa =
   | { kind: "local"; item: LocalServico }
