@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   BadgeCheck,
+  Camera,
   Clock,
   Eye,
   EyeOff,
@@ -20,7 +21,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { normalizeText } from "@/lib/links";
 import { AdminModal } from "./AdminModal";
 import { AdminCoordPicker } from "./AdminCoordPicker";
-import { AdminImageUpload } from "./AdminImageUpload";
+import { AdminFotosGalleryUpload } from "./AdminFotosGalleryUpload";
 
 const CATEGORIAS: CategoriaLocal[] = [
   "Farmácia",
@@ -39,7 +40,7 @@ interface LocalFormState {
   horario: string;
   whatsapp: string;
   isPatrocinado: boolean;
-  imagemUrl: string;
+  fotos: string[];
   lat: string;
   lng: string;
   ativo: boolean;
@@ -53,7 +54,7 @@ const EMPTY_FORM: LocalFormState = {
   horario: "09:00 às 22:00",
   whatsapp: "",
   isPatrocinado: false,
-  imagemUrl: "",
+  fotos: [],
   lat: "-13.0076",
   lng: "-38.5294",
   ativo: true,
@@ -103,6 +104,13 @@ export function AdminLocaisManager({
   };
 
   const openEdit = (local: LocalServico) => {
+    const fotosIniciais =
+      local.fotos && local.fotos.length > 0
+        ? local.fotos.slice(0, 5)
+        : local.imagemUrl
+          ? [local.imagemUrl]
+          : [];
+
     setEditingId(local.id);
     setForm({
       nome: local.nome,
@@ -112,7 +120,7 @@ export function AdminLocaisManager({
       horario: local.horario,
       whatsapp: local.whatsapp ?? "",
       isPatrocinado: local.isPatrocinado,
-      imagemUrl: local.imagemUrl ?? "",
+      fotos: fotosIniciais,
       lat: String(local.lat),
       lng: String(local.lng),
       ativo: local.ativo ?? true,
@@ -133,6 +141,11 @@ export function AdminLocaisManager({
     setSaving(true);
     try {
       const supabase = getSupabaseBrowserClient();
+      const fotosLimpas = form.fotos
+        .map((url) => url.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+
       const payload = {
         nome: form.nome.trim(),
         categoria: form.categoria,
@@ -141,7 +154,8 @@ export function AdminLocaisManager({
         horario: form.horario.trim(),
         whatsapp: form.whatsapp.replace(/\D/g, ""),
         is_patrocinado: form.isPatrocinado,
-        imagem_url: form.imagemUrl.trim(),
+        imagem_url: fotosLimpas[0] ?? "",
+        fotos: fotosLimpas,
         lat: latNum,
         lng: lngNum,
         ativo: form.ativo,
@@ -378,6 +392,13 @@ export function AdminLocaisManager({
                         <span className="inline-flex items-center gap-1 rounded-full bg-green-50 border border-green-300 px-2 py-0.5 text-[11px] font-bold text-green-900">
                           <MessageCircle className="h-3 w-3" />
                           WhatsApp
+                        </span>
+                      )}
+                      {local.fotos && local.fotos.length > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 border border-[#FF5A1F]/40 px-2 py-0.5 text-[11px] font-bold text-[#D9410C]">
+                          <Camera className="h-3 w-3" />
+                          {local.fotos.length}{" "}
+                          {local.fotos.length === 1 ? "foto" : "fotos"}
                         </span>
                       )}
                       {!ativo && (
@@ -621,11 +642,9 @@ export function AdminLocaisManager({
             </label>
           </div>
 
-          <AdminImageUpload
-            label="Foto ou Logo do Estabelecimento (opcional)"
-            value={form.imagemUrl}
-            folder="locais"
-            onChange={(imagemUrl) => setForm((prev) => ({ ...prev, imagemUrl }))}
+          <AdminFotosGalleryUpload
+            fotos={form.fotos}
+            onChange={(fotos) => setForm((prev) => ({ ...prev, fotos }))}
           />
 
           <AdminCoordPicker

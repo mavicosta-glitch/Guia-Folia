@@ -36,6 +36,7 @@ export interface LocalServico {
   whatsapp: string;
   isPatrocinado: boolean;
   imagemUrl?: string;
+  fotos?: string[];
   lat: number;
   lng: number;
   ativo?: boolean;

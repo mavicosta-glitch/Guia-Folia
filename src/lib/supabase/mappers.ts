@@ -35,6 +35,7 @@ export interface LocalRow {
   whatsapp: string;
   is_patrocinado: boolean;
   imagem_url: string;
+  fotos?: string[] | null;
   lat: number;
   lng: number;
   ativo: boolean;
@@ -96,6 +97,14 @@ export function mapBlocoRow(row: BlocoRow): Bloco {
 }
 
 export function mapLocalRow(row: LocalRow): LocalServico {
+  const fotosNormalizadas = Array.isArray(row.fotos)
+    ? row.fotos.filter((url): url is string => Boolean(url && url.trim())).slice(0, 5)
+    : [];
+
+  if (fotosNormalizadas.length === 0 && row.imagem_url?.trim()) {
+    fotosNormalizadas.push(row.imagem_url.trim());
+  }
+
   return {
     id: row.id,
     nome: row.nome,
@@ -105,7 +114,8 @@ export function mapLocalRow(row: LocalRow): LocalServico {
     horario: row.horario,
     whatsapp: row.whatsapp ?? "",
     isPatrocinado: Boolean(row.is_patrocinado),
-    imagemUrl: row.imagem_url ?? "",
+    imagemUrl: row.imagem_url || fotosNormalizadas[0] || "",
+    fotos: fotosNormalizadas,
     lat: Number(row.lat),
     lng: Number(row.lng),
     ativo: row.ativo,

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { CheckCircle2, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { compressImageFile, formatBytes } from "@/lib/imageCompression";
 
 interface AdminImageUploadProps {
   label?: string;
@@ -20,6 +21,7 @@ export function AdminImageUpload({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [compressionInfo, setCompressionInfo] = useState<string | null>(null);
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -28,29 +30,31 @@ export function AdminImageUpload({
     if (!file) return;
 
     setUploadError(null);
+    setCompressionInfo(null);
 
     if (!file.type.startsWith("image/")) {
       setUploadError("Selecione um arquivo de imagem válido (PNG, JPG ou WebP).");
       return;
     }
 
-    if (file.size > 3 * 1024 * 1024) {
-      setUploadError("A imagem deve ter no máximo 3 MB para manter o site leve.");
-      return;
-    }
-
     setUploading(true);
     try {
+      const result = await compressImageFile(file, {
+        maxDimension: 1000,
+        targetMaxBytes: 150 * 1024,
+      });
+
       const supabase = getSupabaseBrowserClient();
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const ext = result.mimeType === "image/webp" ? "webp" : "jpg";
       const fileName = `${folder}/${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)}.${ext}`;
 
       const { error } = await supabase.storage
         .from("midia")
-        .upload(fileName, file, {
-          cacheControl: "3600",
+        .upload(fileName, result.file, {
+          cacheControl: "31536000",
+          contentType: result.mimeType,
           upsert: false,
         });
 
@@ -60,6 +64,11 @@ export function AdminImageUpload({
 
       const { data } = supabase.storage.from("midia").getPublicUrl(fileName);
       onChange(data.publicUrl);
+      setCompressionInfo(
+        `Comprimida: ${formatBytes(result.originalBytes)} → ${formatBytes(
+          result.compressedBytes
+        )} (-${result.savingsPercent}%)`
+      );
     } catch (err) {
       const message =
         err instanceof Error
@@ -108,13 +117,16 @@ export function AdminImageUpload({
           ) : (
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
           )}
-          {uploading ? "Enviando..." : "Enviar"}
+          {uploading ? "Comprimindo..." : "Enviar"}
         </button>
 
         {value && (
           <button
             type="button"
-            onClick={() => onChange("")}
+            onClick={() => {
+              onChange("");
+              setCompressionInfo(null);
+            }}
             aria-label="Remover imagem"
             className="shrink-0 h-10 w-10 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 flex items-center justify-center cursor-pointer"
           >
@@ -122,6 +134,13 @@ export function AdminImageUpload({
           </button>
         )}
       </div>
+
+      {compressionInfo && (
+        <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+          {compressionInfo}
+        </p>
+      )}
 
       {uploadError && (
         <p className="text-xs font-semibold text-red-700">{uploadError}</p>

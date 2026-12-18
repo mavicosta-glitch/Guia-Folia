@@ -12,6 +12,7 @@ create extension if not exists pgcrypto;
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -91,6 +92,7 @@ create table if not exists public.locais (
   whatsapp text not null default '',
   is_patrocinado boolean not null default false,
   imagem_url text not null default '',
+  fotos text[] not null default '{}'::text[] check (cardinality(fotos) <= 5),
   lat double precision not null,
   lng double precision not null,
   ativo boolean not null default true,
@@ -182,7 +184,7 @@ alter table public.emergencias enable row level security;
 drop policy if exists "Leitura publica configuracoes_site" on public.configuracoes_site;
 create policy "Leitura publica configuracoes_site"
   on public.configuracoes_site for select
-  to anon, authenticated
+  to anon
   using (true);
 
 drop policy if exists "Admin gerencia configuracoes_site" on public.configuracoes_site;
@@ -251,9 +253,19 @@ create policy "Admin gerencia emergencias"
 -- ============================================================================
 -- 7. STORAGE BUCKET PARA UPLOAD DE IMAGENS (Logos de anúncios e fotos de locais)
 -- ============================================================================
-insert into storage.buckets (id, name, public)
-values ('midia', 'midia', true)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'midia',
+  'midia',
+  true,
+  5242880,
+  array['image/webp', 'image/jpeg', 'image/png']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "Leitura publica bucket midia" on storage.objects;
 create policy "Leitura publica bucket midia"
