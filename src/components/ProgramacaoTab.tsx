@@ -2,27 +2,20 @@
 
 import { useMemo } from "react";
 import { Clock, MapPin, Music, Search, Sun, X } from "lucide-react";
-import type {
-  AnuncioBanner,
-  Bloco,
-  Circuito,
-  ConfiguracoesSite,
-  DiaCarnaval,
-  TipoBloco,
+import {
+  DATAS_CARNAVAL,
+  type AnuncioBanner,
+  type Bloco,
+  type Circuito,
+  type ConfiguracoesSite,
+  type DiaCarnaval,
+  type TipoBloco,
 } from "@/types";
 import { normalizeText } from "@/lib/links";
 import { AnuncioBannerCard } from "./AnuncioBannerCard";
 import { renderSiteBrandTitle } from "./DesktopHeader";
 
-const DIAS_FILTRO: ("Todos" | DiaCarnaval)[] = [
-  "Todos",
-  "Qui",
-  "Sex",
-  "Sab",
-  "Dom",
-  "Seg",
-  "Ter",
-];
+const DIAS_FILTRO: ("Todos" | DiaCarnaval)[] = ["Todos", ...DATAS_CARNAVAL];
 
 const CIRCUITOS_FILTRO: ("Todos" | Circuito)[] = [
   "Todos",
@@ -192,16 +185,16 @@ export function ProgramacaoTab({
               </div>
             </div>
 
-            {/* Filtros por Dia e por Circuito */}
-            <div className="space-y-3 lg:space-y-0 lg:flex lg:items-end lg:justify-between lg:gap-6 md:pt-1 md:border-t md:border-slate-100">
-              {/* Filtro horizontal por Dia */}
+            {/* Filtros por Data e por Circuito */}
+            <div className="space-y-3 md:space-y-4 md:pt-3 md:border-t md:border-slate-100">
+              {/* Filtro horizontal por Data (numeral) */}
               <div>
                 <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Dia
+                  Data
                 </span>
                 <div
                   role="group"
-                  aria-label="Filtrar por dia"
+                  aria-label="Filtrar por data"
                   className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 md:flex-wrap md:overflow-visible"
                 >
                   {DIAS_FILTRO.map((dia) => {
@@ -212,7 +205,7 @@ export function ProgramacaoTab({
                         type="button"
                         onClick={() => onChangeDia(dia)}
                         aria-pressed={ativo}
-                        className={`shrink-0 h-9 px-3.5 rounded-full text-sm transition-colors cursor-pointer border ${
+                        className={`shrink-0 h-9 px-3.5 rounded-full text-sm tabular-nums transition-colors cursor-pointer border ${
                           ativo
                             ? "bg-[#FF5A1F] text-white border-[#FF5A1F] font-extrabold shadow-xs"
                             : "bg-white text-slate-800 border-slate-300 font-semibold hover:bg-slate-100"
@@ -286,7 +279,7 @@ export function ProgramacaoTab({
                 Nenhuma atração encontrada
               </p>
               <p className="text-sm text-slate-600 mt-1">
-                Tente outro dia, circuito ou termo de busca.
+                Tente outra data, circuito ou termo de busca.
               </p>
               <button
                 type="button"
@@ -312,7 +305,7 @@ export function ProgramacaoTab({
                         >
                           {badge.label}
                         </span>
-                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-extrabold text-slate-900">
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-extrabold text-slate-900 tabular-nums">
                           <span>{bloco.dia}</span>
                           <span className="text-slate-400" aria-hidden="true">
                             •

@@ -50,7 +50,23 @@ create table if not exists public.blocos (
   id uuid primary key default gen_random_uuid(),
   nome text not null,
   artista text not null,
-  dia text not null check (dia in ('Qui', 'Sex', 'Sab', 'Dom', 'Seg', 'Ter')),
+  dia text not null check (
+    dia in (
+      '29/01',
+      '30/01',
+      '31/01',
+      '01/02',
+      '02/02',
+      '03/02',
+      '04/02',
+      '05/02',
+      '06/02',
+      '07/02',
+      '08/02',
+      '09/02',
+      '10/02'
+    )
+  ),
   horario text not null,
   tipo text not null check (tipo in ('Pipoca', 'Bloco', 'Camarote')),
   circuito text not null check (circuito in ('Barra-Ondina', 'Campo Grande', 'Pelourinho')),
@@ -303,16 +319,16 @@ on conflict (id) do nothing;
 -- 10 Blocos iniciais de Salvador
 insert into public.blocos (nome, artista, dia, horario, tipo, circuito, lat, lng, ordem)
 select * from (values
-  ('Pipoca da Ivete', 'Ivete Sangalo', 'Qui', '17:00', 'Pipoca', 'Barra-Ondina', -13.0103, -38.5329, 1),
-  ('Pipoca do GG', 'Léo Santana', 'Sex', '18:00', 'Pipoca', 'Barra-Ondina', -13.0087, -38.5205, 2),
-  ('Camarote Salvador', 'Alok & Léo Santana', 'Sex', '19:00', 'Camarote', 'Barra-Ondina', -13.0108, -38.5082, 3),
-  ('Bloco Coruja', 'Ivete Sangalo', 'Sab', '17:30', 'Bloco', 'Barra-Ondina', -13.0102, -38.5145, 4),
-  ('Pipoca do Saulo', 'Saulo Fernandes', 'Sab', '15:00', 'Pipoca', 'Campo Grande', -12.9896, -38.5211, 5),
-  ('Bloco Camaleão', 'Bell Marques', 'Dom', '16:30', 'Bloco', 'Barra-Ondina', -13.0096, -38.5268, 6),
-  ('Filhos de Gandhy', 'Bateria Filhos de Gandhy', 'Dom', '15:30', 'Bloco', 'Campo Grande', -12.9845, -38.5180, 7),
-  ('Navio Pirata BaianaSystem', 'BaianaSystem', 'Seg', '20:00', 'Pipoca', 'Campo Grande', -12.9772, -38.5146, 8),
-  ('Olodum no Pelô', 'Banda Olodum', 'Seg', '18:30', 'Bloco', 'Pelourinho', -12.9715, -38.5083, 9),
-  ('Arrastão do Terreiro', 'Carlinhos Brown & Timbalada', 'Ter', '16:00', 'Pipoca', 'Pelourinho', -12.9728, -38.5096, 10)
+  ('Pipoca da Ivete', 'Ivete Sangalo', '04/02', '17:00', 'Pipoca', 'Barra-Ondina', -13.0103, -38.5329, 1),
+  ('Pipoca do GG', 'Léo Santana', '05/02', '18:00', 'Pipoca', 'Barra-Ondina', -13.0087, -38.5205, 2),
+  ('Camarote Salvador', 'Alok & Léo Santana', '05/02', '19:00', 'Camarote', 'Barra-Ondina', -13.0108, -38.5082, 3),
+  ('Bloco Coruja', 'Ivete Sangalo', '06/02', '17:30', 'Bloco', 'Barra-Ondina', -13.0102, -38.5145, 4),
+  ('Pipoca do Saulo', 'Saulo Fernandes', '06/02', '15:00', 'Pipoca', 'Campo Grande', -12.9896, -38.5211, 5),
+  ('Bloco Camaleão', 'Bell Marques', '07/02', '16:30', 'Bloco', 'Barra-Ondina', -13.0096, -38.5268, 6),
+  ('Filhos de Gandhy', 'Bateria Filhos de Gandhy', '07/02', '15:30', 'Bloco', 'Campo Grande', -12.9845, -38.5180, 7),
+  ('Navio Pirata BaianaSystem', 'BaianaSystem', '08/02', '20:00', 'Pipoca', 'Campo Grande', -12.9772, -38.5146, 8),
+  ('Olodum no Pelô', 'Banda Olodum', '08/02', '18:30', 'Bloco', 'Pelourinho', -12.9715, -38.5083, 9),
+  ('Arrastão do Terreiro', 'Carlinhos Brown & Timbalada', '09/02', '16:00', 'Pipoca', 'Pelourinho', -12.9728, -38.5096, 10)
 ) as v(nome, artista, dia, horario, tipo, circuito, lat, lng, ordem)
 where not exists (select 1 from public.blocos limit 1);
 

@@ -14,13 +14,19 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import type { Bloco, Circuito, DiaCarnaval, TipoBloco } from "@/types";
+import {
+  DATAS_CARNAVAL,
+  type Bloco,
+  type Circuito,
+  type DiaCarnaval,
+  type TipoBloco,
+} from "@/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { normalizeText } from "@/lib/links";
 import { AdminModal } from "./AdminModal";
 import { AdminCoordPicker } from "./AdminCoordPicker";
 
-const DIAS: DiaCarnaval[] = ["Qui", "Sex", "Sab", "Dom", "Seg", "Ter"];
+const DIAS = DATAS_CARNAVAL;
 const TIPOS: TipoBloco[] = ["Pipoca", "Bloco", "Camarote"];
 const CIRCUITOS: Circuito[] = ["Barra-Ondina", "Campo Grande", "Pelourinho"];
 
@@ -40,7 +46,7 @@ interface BlocoFormState {
 const EMPTY_FORM: BlocoFormState = {
   nome: "",
   artista: "",
-  dia: "Qui",
+  dia: "29/01",
   horario: "17:00",
   tipo: "Pipoca",
   circuito: "Barra-Ondina",
@@ -276,10 +282,10 @@ export function AdminBlocosManager({
           onChange={(e) =>
             setFiltroDia(e.target.value as "Todos" | DiaCarnaval)
           }
-          aria-label="Filtrar por dia"
+          aria-label="Filtrar por data"
           className="h-10 rounded-xl bg-white border border-slate-300 px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#FF5A1F]"
         >
-          <option value="Todos">Todos os dias</option>
+          <option value="Todos">Todas as datas</option>
           {DIAS.map((d) => (
             <option key={d} value={d}>
               {d}
@@ -463,7 +469,7 @@ export function AdminBlocosManager({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Dia *
+                Data *
               </label>
               <select
                 value={form.dia}
