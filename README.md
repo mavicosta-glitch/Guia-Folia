@@ -1,6 +1,6 @@
 # Guia Folia BA
 
-Aplicação web estilo PWA **Mobile-First**, leve e de alto contraste, para a programação de Carnaval e mapa interativo de serviços locais de Salvador (Bahia).
+Aplicação web estilo PWA **Mobile-First** (com layout completo de site no desktop), leve e de alto contraste, para a programação de Carnaval e mapa interativo de serviços locais de Salvador (Bahia), com **Painel Admin (`/admin`)** integrado ao **Supabase**.
 
 ## Como executar localmente
 
@@ -9,16 +9,20 @@ npm install
 npm run dev
 ```
 
-Para build de produção:
+Acesse:
+- Site público: `http://localhost:3000`
+- Painel Admin: `http://localhost:3000/admin`
 
-```bash
-npm run build
-npm run start
-```
+## Configuração do Supabase
 
-## Onde substituir pelos dados reais
-
-- **Programação de blocos:** `src/data/blocos.json`
-- **Serviços e estabelecimentos no mapa:** `src/data/locais.json` (marque `"isPatrocinado": true` para destaque dourado no mapa e listagem em **Destaques Recomendados**)
-- **Banner de Patrocínio Master (topo da aba Programação):** constante `PATROCINIO_MASTER` no topo de `src/components/ProgramacaoTab.tsx`
-- **WhatsApp B2B ("Anunciar no Guia" na aba Serviços):** constantes `WHATSAPP_ANUNCIAR_NUMERO` e `WHATSAPP_ANUNCIAR_MENSAGEM` no topo de `src/components/ServicosTab.tsx`
+1. Crie/configure `.env.local` (baseado em `.env.example`) com:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+2. No painel do Supabase, abra o **SQL Editor**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**.
+3. Crie seu usuário administrador em **Authentication → Users → Add user → Create new user** (marque **Auto Confirm User**).
+4. Entre em `/admin` com o e-mail e senha criados para gerenciar:
+   - **Atrações (Blocos / Pipocas / Camarotes)** com seletor de coordenadas no mapa
+   - **Locais & Anunciantes no Mapa** (com toggle de Destaque Patrocinado + upload de imagem)
+   - **Anúncios & Banners** (Patrocínio Master no topo e banners na aba Serviços, com prévia ao vivo)
+   - **Emergência & Utilidade** (botões `tel:` configuráveis)
+   - **Configurações Gerais do Site** e card comercial B2B ("Anunciar no Guia")

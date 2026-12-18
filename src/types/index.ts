@@ -14,6 +14,8 @@ export interface Bloco {
   circuito: Circuito;
   lat: number;
   lng: number;
+  ativo?: boolean;
+  ordem?: number;
 }
 
 export type CategoriaLocal =
@@ -36,6 +38,61 @@ export interface LocalServico {
   imagemUrl?: string;
   lat: number;
   lng: number;
+  ativo?: boolean;
+}
+
+export type PosicaoAnuncio = "topo_programacao" | "servicos_banner";
+export type CorAnuncio = "dourado" | "laranja" | "escuro";
+
+export interface AnuncioBanner {
+  id: string;
+  posicao: PosicaoAnuncio;
+  selo: string;
+  marca: string;
+  descricao: string;
+  textoBotao: string;
+  url: string;
+  imagemUrl?: string;
+  corDestaque: CorAnuncio;
+  ativo: boolean;
+  ordem: number;
+}
+
+export type IconeEmergencia = "heart" | "shield" | "flame" | "phone";
+export type CorEmergencia = "vermelho" | "escuro" | "laranja" | "azul";
+
+export interface ContatoEmergencia {
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  numero: string;
+  icone: IconeEmergencia;
+  cor: CorEmergencia;
+  ordem: number;
+  ativo: boolean;
+}
+
+export interface ConfiguracoesSite {
+  id: number;
+  nomeSite: string;
+  subtituloSite: string;
+  badgeStatus: string;
+  exibirBadgeStatus: boolean;
+  anunciarTitulo: string;
+  anunciarDescricao: string;
+  anunciarTextoBotao: string;
+  anunciarWhatsappNumero: string;
+  anunciarWhatsappMensagem: string;
+  rodapeTexto: string;
+}
+
+export interface SiteDataBundle {
+  blocos: Bloco[];
+  locais: LocalServico[];
+  anuncios: AnuncioBanner[];
+  emergencias: ContatoEmergencia[];
+  config: ConfiguracoesSite;
+  fonteDados: "supabase" | "fallback_local";
 }
 
 export type AbaAtiva = "programacao" | "mapa" | "servicos";

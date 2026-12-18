@@ -1,34 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  Clock,
-  ExternalLink,
-  MapPin,
-  Music,
-  Search,
-  Sparkles,
-  Sun,
-  X,
-} from "lucide-react";
-import type { Bloco, Circuito, DiaCarnaval, TipoBloco } from "@/types";
+import { Clock, MapPin, Music, Search, Sun, X } from "lucide-react";
+import type {
+  AnuncioBanner,
+  Bloco,
+  Circuito,
+  ConfiguracoesSite,
+  DiaCarnaval,
+  TipoBloco,
+} from "@/types";
 import { normalizeText } from "@/lib/links";
-
-/**
- * ============================================================================
- * PATROCÍNIO MASTER (EDITÁVEL)
- * Altere os dados abaixo para configurar o banner no topo da Programação.
- * Defina `ativo: false` para ocultar o banner.
- * ============================================================================
- */
-export const PATROCINIO_MASTER = {
-  ativo: true,
-  selo: "Oferecimento",
-  marca: "Energia da Bahia Telecom",
-  descricao: "5G nos circuitos para você curtir e compartilhar tudo.",
-  textoBotao: "Conhecer",
-  url: "https://example.com/patrocinador-master",
-} as const;
+import { AnuncioBannerCard } from "./AnuncioBannerCard";
+import { renderSiteBrandTitle } from "./DesktopHeader";
 
 const DIAS_FILTRO: ("Todos" | DiaCarnaval)[] = [
   "Todos",
@@ -70,6 +54,8 @@ const BADGE_POR_TIPO: Record<
 
 interface ProgramacaoTabProps {
   blocos: Bloco[];
+  anunciosTopo: AnuncioBanner[];
+  config: ConfiguracoesSite;
   busca: string;
   diaSelecionado: "Todos" | DiaCarnaval;
   circuitoSelecionado: "Todos" | Circuito;
@@ -82,6 +68,8 @@ interface ProgramacaoTabProps {
 
 export function ProgramacaoTab({
   blocos,
+  anunciosTopo,
+  config,
   busca,
   diaSelecionado,
   circuitoSelecionado,
@@ -120,7 +108,7 @@ export function ProgramacaoTab({
 
   return (
     <div className="flex-1 overflow-y-auto md:overflow-visible bg-[#F8FAFC]">
-      {/* Topo mobile com Logo (no desktop o logo fica na navbar superior) + Patrocínio Master */}
+      {/* Topo mobile com Logo (no desktop o logo fica na navbar superior) + Banners de Patrocínio */}
       <header className="bg-white border-b border-slate-200 px-4 pt-4 pb-3.5 md:bg-transparent md:border-b-0 md:px-0 md:pt-6 md:pb-0">
         <div className="md:max-w-6xl md:mx-auto md:px-6">
           <div className="flex items-center justify-between gap-2 md:hidden">
@@ -130,54 +118,30 @@ export function ProgramacaoTab({
               </div>
               <div>
                 <h1 className="text-xl font-black tracking-tight text-slate-950 leading-none">
-                  Guia Folia <span className="text-[#FF5A1F]">BA</span>
+                  {renderSiteBrandTitle(config.nomeSite)}
                 </h1>
                 <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                  Carnaval de Salvador • Programação Oficial
+                  {config.subtituloSite}
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-800 shrink-0">
-              <span
-                className="h-2 w-2 rounded-full bg-[#16A34A]"
-                aria-hidden="true"
-              />
-              Ao vivo
-            </span>
+            {config.exibirBadgeStatus && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-800 shrink-0">
+                <span
+                  className="h-2 w-2 rounded-full bg-[#16A34A]"
+                  aria-hidden="true"
+                />
+                {config.badgeStatus}
+              </span>
+            )}
           </div>
 
-          {/* Banner compacto de Patrocínio Master */}
-          {PATROCINIO_MASTER.ativo && (
-            <div className="mt-3 md:mt-0 rounded-xl md:rounded-2xl bg-amber-50 border border-[#EAB308] px-3 py-2.5 md:px-5 md:py-3.5 flex items-center justify-between gap-3 md:gap-6 shadow-2xs">
-              <div className="min-w-0 md:flex md:items-center md:gap-3">
-                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[#EAB308] px-1.5 py-0.5 md:px-2 md:py-1 text-[10px] md:text-[11px] font-black uppercase tracking-wider text-slate-950">
-                    <Sparkles className="h-2.5 w-2.5 md:h-3 md:w-3" aria-hidden="true" />
-                    {PATROCINIO_MASTER.selo}
-                  </span>
-                  <span className="text-xs md:text-sm font-extrabold text-slate-950 truncate">
-                    {PATROCINIO_MASTER.marca}
-                  </span>
-                </div>
-                <span
-                  className="hidden md:inline text-amber-500 font-bold"
-                  aria-hidden="true"
-                >
-                  •
-                </span>
-                <p className="text-[11px] md:text-sm font-medium text-slate-800 mt-1 md:mt-0 line-clamp-1">
-                  {PATROCINIO_MASTER.descricao}
-                </p>
-              </div>
-              <a
-                href={PATROCINIO_MASTER.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg md:rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs md:text-sm font-bold px-3 py-2 md:px-4 md:py-2.5 transition-colors"
-              >
-                {PATROCINIO_MASTER.textoBotao}
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+          {/* Banners de Patrocínio / Oferecimento gerenciados no Admin */}
+          {anunciosTopo.length > 0 && (
+            <div className="mt-3 md:mt-0 space-y-2.5">
+              {anunciosTopo.map((anuncio) => (
+                <AnuncioBannerCard key={anuncio.id} anuncio={anuncio} />
+              ))}
             </div>
           )}
         </div>

@@ -1,11 +1,18 @@
-import blocosData from "@/data/blocos.json";
-import locaisData from "@/data/locais.json";
-import type { Bloco, LocalServico } from "@/types";
+import { getSiteData } from "@/lib/supabase/server";
 import { GuiaFoliaApp } from "@/components/GuiaFoliaApp";
 
-export default function HomePage() {
-  const blocos = blocosData as Bloco[];
-  const locais = locaisData as LocalServico[];
+export const dynamic = "force-dynamic";
 
-  return <GuiaFoliaApp blocos={blocos} locais={locais} />;
+export default async function HomePage() {
+  const { blocos, locais, anuncios, emergencias, config } = await getSiteData();
+
+  return (
+    <GuiaFoliaApp
+      blocos={blocos}
+      locais={locais}
+      anuncios={anuncios}
+      emergencias={emergencias}
+      config={config}
+    />
+  );
 }

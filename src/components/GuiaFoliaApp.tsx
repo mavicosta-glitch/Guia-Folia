@@ -1,10 +1,15 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 import type {
   AbaAtiva,
+  AnuncioBanner,
   Bloco,
   Circuito,
+  ConfiguracoesSite,
+  ContatoEmergencia,
   DiaCarnaval,
   FiltroCategoriaMapa,
   ItemSelecionadoMapa,
@@ -20,9 +25,18 @@ import { ServicosTab } from "./ServicosTab";
 interface GuiaFoliaAppProps {
   blocos: Bloco[];
   locais: LocalServico[];
+  anuncios: AnuncioBanner[];
+  emergencias: ContatoEmergencia[];
+  config: ConfiguracoesSite;
 }
 
-export function GuiaFoliaApp({ blocos, locais }: GuiaFoliaAppProps) {
+export function GuiaFoliaApp({
+  blocos,
+  locais,
+  anuncios,
+  emergencias,
+  config,
+}: GuiaFoliaAppProps) {
   const [abaAtiva, setAbaAtiva] = useState<AbaAtiva>("programacao");
 
   // Estados persistidos da aba Programação
@@ -42,6 +56,16 @@ export function GuiaFoliaApp({ blocos, locais }: GuiaFoliaAppProps) {
     useState<ItemSelecionadoMapa | null>(null);
   const [focoMapa, setFocoMapa] = useState<MapaFoco | null>(null);
   const focoCounterRef = useRef(0);
+
+  const anunciosTopo = useMemo(
+    () => anuncios.filter((a) => a.ativo && a.posicao === "topo_programacao"),
+    [anuncios]
+  );
+
+  const anunciosServicos = useMemo(
+    () => anuncios.filter((a) => a.ativo && a.posicao === "servicos_banner"),
+    [anuncios]
+  );
 
   const handleLimparFiltrosProgramacao = useCallback(() => {
     setBusca("");
@@ -113,11 +137,17 @@ export function GuiaFoliaApp({ blocos, locais }: GuiaFoliaAppProps) {
           : "h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible"
       }`}
     >
-      <DesktopHeader abaAtiva={abaAtiva} onSelectAba={setAbaAtiva} />
+      <DesktopHeader
+        abaAtiva={abaAtiva}
+        config={config}
+        onSelectAba={setAbaAtiva}
+      />
 
       {abaAtiva === "programacao" && (
         <ProgramacaoTab
           blocos={blocos}
+          anunciosTopo={anunciosTopo}
+          config={config}
           busca={busca}
           diaSelecionado={diaSelecionado}
           circuitoSelecionado={circuitoSelecionado}
@@ -144,19 +174,34 @@ export function GuiaFoliaApp({ blocos, locais }: GuiaFoliaAppProps) {
       )}
 
       {abaAtiva === "servicos" && (
-        <ServicosTab locais={locais} onVerNoMapa={handleVerLocalNoMapa} />
+        <ServicosTab
+          locais={locais}
+          anunciosServicos={anunciosServicos}
+          emergencias={emergencias}
+          config={config}
+          onVerNoMapa={handleVerLocalNoMapa}
+        />
       )}
 
       {!isMapa && (
         <footer className="hidden md:block border-t border-slate-200 bg-white mt-auto">
-          <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between text-xs font-semibold text-slate-600">
+          <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs font-semibold text-slate-600">
             <p>
               <strong className="font-extrabold text-slate-900">
-                Guia Folia BA
+                {config.nomeSite}
               </strong>{" "}
-              — Guia interativo de programação e serviços do Carnaval de Salvador.
+              — {config.rodapeTexto}
             </p>
-            <p>Versão leve otimizada para redes 3G/4G.</p>
+            <div className="flex items-center gap-4 shrink-0">
+              <span>Versão leve otimizada para redes 3G/4G.</span>
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 transition-colors"
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                Admin
+              </Link>
+            </div>
           </div>
         </footer>
       )}

@@ -1,10 +1,11 @@
 "use client";
 
 import { CalendarDays, MapPin, Store, Sun } from "lucide-react";
-import type { AbaAtiva } from "@/types";
+import type { AbaAtiva, ConfiguracoesSite } from "@/types";
 
 interface DesktopHeaderProps {
   abaAtiva: AbaAtiva;
+  config: ConfiguracoesSite;
   onSelectAba: (aba: AbaAtiva) => void;
 }
 
@@ -18,7 +19,22 @@ const NAV_ITEMS: {
   { id: "servicos", label: "Serviços e Emergência", Icon: Store },
 ];
 
-export function DesktopHeader({ abaAtiva, onSelectAba }: DesktopHeaderProps) {
+export function renderSiteBrandTitle(nomeSite: string) {
+  const parts = nomeSite.trim().split(" ");
+  if (parts.length <= 1) return nomeSite;
+  const last = parts.pop();
+  return (
+    <>
+      {parts.join(" ")} <span className="text-[#FF5A1F]">{last}</span>
+    </>
+  );
+}
+
+export function DesktopHeader({
+  abaAtiva,
+  config,
+  onSelectAba,
+}: DesktopHeaderProps) {
   return (
     <header className="hidden md:block sticky top-0 z-[1100] bg-white/95 backdrop-blur-xs border-b border-slate-200 shadow-2xs shrink-0">
       <div className="max-w-6xl mx-auto px-6 h-[72px] flex items-center justify-between gap-6">
@@ -33,10 +49,10 @@ export function DesktopHeader({ abaAtiva, onSelectAba }: DesktopHeaderProps) {
           </div>
           <div>
             <span className="block text-xl font-black tracking-tight text-slate-950 leading-none">
-              Guia Folia <span className="text-[#FF5A1F]">BA</span>
+              {renderSiteBrandTitle(config.nomeSite)}
             </span>
             <span className="block text-xs font-semibold text-slate-600 mt-0.5">
-              Carnaval de Salvador • Programação e Serviços
+              {config.subtituloSite}
             </span>
           </div>
         </button>
@@ -68,13 +84,15 @@ export function DesktopHeader({ abaAtiva, onSelectAba }: DesktopHeaderProps) {
         </nav>
 
         {/* Indicador de status */}
-        <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 shrink-0">
-          <span
-            className="h-2 w-2 rounded-full bg-[#16A34A]"
-            aria-hidden="true"
-          />
-          Salvador • Ao vivo
-        </span>
+        {config.exibirBadgeStatus && (
+          <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 shrink-0">
+            <span
+              className="h-2 w-2 rounded-full bg-[#16A34A]"
+              aria-hidden="true"
+            />
+            {config.badgeStatus}
+          </span>
+        )}
       </div>
     </header>
   );
