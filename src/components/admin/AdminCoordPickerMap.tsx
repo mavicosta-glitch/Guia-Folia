@@ -95,9 +95,12 @@ export default function AdminCoordPickerMap({
       className="h-52 w-full rounded-xl z-0"
     >
       <TileLayer
-        attribution="&copy; OpenStreetMap"
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
+        attribution='&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="/api/mapbox/tiles/{z}/{x}/{y}"
+        tileSize={512}
+        zoomOffset={-1}
+        minZoom={1}
+        maxZoom={20}
       />
       <SyncCenter lat={validLat} lng={validLng} />
       <ClickSelector onChange={onChange} />

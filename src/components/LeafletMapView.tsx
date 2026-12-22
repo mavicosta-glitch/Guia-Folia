@@ -4,14 +4,20 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import {
+  Circle,
   MapContainer,
   Marker,
   TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import { Crosshair, Minus, Plus } from "lucide-react";
+import { Compass, Loader2, LocateFixed, Minus, Plus } from "lucide-react";
 import type { Bloco, ItemSelecionadoMapa, LocalServico } from "@/types";
+import {
+  SALVADOR_CENTRO,
+  ZOOM_INICIAL,
+  type UserCoords,
+} from "@/lib/geo";
 
 export interface MapaFoco {
   lat: number;
@@ -19,9 +25,6 @@ export interface MapaFoco {
   zoom: number;
   requestId: number;
 }
-
-const SALVADOR_CENTRO: [number, number] = [-12.9935, -38.5195];
-const ZOOM_INICIAL = 13;
 
 function getBottomSheetOffsetPx(): number {
   if (typeof window !== "undefined" && window.innerWidth >= 768) {
@@ -128,6 +131,33 @@ function createBlocoIcon(): L.DivIcon {
   });
 }
 
+function createUserLocationIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "folia-marker-icon",
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    html: `
+      <div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;" title="Você está aqui">
+        <span class="folia-pulse-ring" style="
+          position:absolute;
+          inset:3px;
+          border-radius:9999px;
+          background:rgba(37,99,235,0.45);
+        "></span>
+        <div style="
+          position:relative;
+          width:18px;
+          height:18px;
+          border-radius:9999px;
+          background:#2563EB;
+          border:3px solid #FFFFFF;
+          box-shadow:0 2px 10px rgba(37,99,235,0.65);
+        "></div>
+      </div>
+    `,
+  });
+}
+
 function MapController({
   foco,
   itemSelecionado,
@@ -169,12 +199,12 @@ function MapController({
   useEffect(() => {
     if (!map.getContainer()) return;
 
-    const offsetPx = getBottomSheetOffsetPx();
+    const offsetPx = itemSelecionado ? getBottomSheetOffsetPx() : 0;
     const currentItemKey = itemSelecionado
       ? `${itemSelecionado.kind}:${itemSelecionado.item.id}`
       : null;
 
-    // 1) Foco explícito vindo de "Ver no mapa" (Programação ou Serviços)
+    // 1) Foco explícito vindo de "Ver no mapa", GPS do usuário ou seleção na lista próxima
     if (foco && foco.requestId !== lastFocoIdRef.current) {
       const isInitialApply = lastFocoIdRef.current === null;
       lastFocoIdRef.current = foco.requestId;
@@ -186,11 +216,11 @@ function MapController({
         foco.zoom
       );
 
-      if (isInitialApply) {
+      if (isInitialApply && itemSelecionado) {
         map.setView(adjustedCenter, foco.zoom, { animate: false });
       } else {
         map.flyTo(adjustedCenter, foco.zoom, {
-          duration: 0.6,
+          duration: 0.65,
           easeLinearity: 0.25,
         });
       }
@@ -204,7 +234,7 @@ function MapController({
       const currentZoom = map.getZoom();
       const targetPoint = map.project([lat, lng], currentZoom);
       const adjustedCenter = map.unproject(
-        targetPoint.add([0, offsetPx]),
+        targetPoint.add([0, getBottomSheetOffsetPx()]),
         currentZoom
       );
       map.panTo(adjustedCenter, { animate: true, duration: 0.35 });
@@ -228,7 +258,15 @@ function MapClickHandler({ onClear }: { onClear: () => void }) {
   return null;
 }
 
-function CustomMapControls() {
+function CustomMapControls({
+  isLocating,
+  hasUserLocation,
+  onLocateUser,
+}: {
+  isLocating: boolean;
+  hasUserLocation: boolean;
+  onLocateUser: () => void;
+}) {
   const map = useMap();
   const controlsRef = useRef<HTMLDivElement | null>(null);
 
@@ -249,6 +287,27 @@ function CustomMapControls() {
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            onLocateUser();
+          }}
+          aria-label="Ir para minha localização atual"
+          title="Onde estou"
+          className={`h-10 w-10 rounded-xl border shadow-md flex items-center justify-center active:scale-95 transition cursor-pointer ${
+            hasUserLocation
+              ? "bg-blue-600 border-blue-700 text-white hover:bg-blue-700"
+              : "bg-white/95 border-slate-300 text-blue-600 hover:bg-blue-50"
+          }`}
+        >
+          {isLocating ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          ) : (
+            <LocateFixed className="h-5 w-5 stroke-[2.3]" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
             map.zoomIn();
           }}
           aria-label="Aproximar mapa"
@@ -256,6 +315,7 @@ function CustomMapControls() {
         >
           <Plus className="h-5 w-5 stroke-[2.4]" aria-hidden="true" />
         </button>
+
         <button
           type="button"
           onClick={(e) => {
@@ -267,17 +327,18 @@ function CustomMapControls() {
         >
           <Minus className="h-5 w-5 stroke-[2.4]" aria-hidden="true" />
         </button>
+
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            map.flyTo(SALVADOR_CENTRO, ZOOM_INICIAL, { duration: 0.5 });
+            map.flyTo(SALVADOR_CENTRO, ZOOM_INICIAL, { duration: 0.55 });
           }}
-          aria-label="Centralizar em Salvador"
-          title="Ver todos os circuitos"
+          aria-label="Ver circuitos de Salvador"
+          title="Centralizar nos circuitos de Salvador"
           className="h-10 w-10 rounded-xl bg-white/95 border border-slate-300 shadow-md flex items-center justify-center text-[#FF5A1F] hover:bg-slate-50 active:scale-95 transition cursor-pointer"
         >
-          <Crosshair className="h-5 w-5 stroke-[2.3]" aria-hidden="true" />
+          <Compass className="h-5 w-5 stroke-[2.3]" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -289,6 +350,9 @@ interface LeafletMapViewProps {
   blocoFocado: Bloco | null;
   itemSelecionado: ItemSelecionadoMapa | null;
   foco: MapaFoco | null;
+  userLocation: UserCoords | null;
+  isLocatingUser: boolean;
+  onLocateUser: () => void;
   onSelectLocal: (local: LocalServico) => void;
   onSelectBloco: (bloco: Bloco) => void;
   onClearSelection: () => void;
@@ -299,6 +363,9 @@ export default function LeafletMapView({
   blocoFocado,
   itemSelecionado,
   foco,
+  userLocation,
+  isLocatingUser,
+  onLocateUser,
   onSelectLocal,
   onSelectBloco,
   onClearSelection,
@@ -310,14 +377,17 @@ export default function LeafletMapView({
       sponsoredDefault: createLocalIcon(true, false),
       sponsoredSelected: createLocalIcon(true, true),
       bloco: createBlocoIcon(),
+      user: createUserLocationIcon(),
     }),
     []
   );
 
   const initialCenter: [number, number] = foco
     ? [foco.lat, foco.lng]
-    : SALVADOR_CENTRO;
-  const initialZoom = foco ? foco.zoom : ZOOM_INICIAL;
+    : userLocation
+      ? [userLocation.lat, userLocation.lng]
+      : SALVADOR_CENTRO;
+  const initialZoom = foco ? foco.zoom : userLocation ? 15 : ZOOM_INICIAL;
 
   return (
     <MapContainer
@@ -328,14 +398,44 @@ export default function LeafletMapView({
       className="h-full w-full"
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
+        attribution='&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="/api/mapbox/tiles/{z}/{x}/{y}"
+        tileSize={512}
+        zoomOffset={-1}
+        minZoom={1}
+        maxZoom={20}
       />
 
       <MapController foco={foco} itemSelecionado={itemSelecionado} />
       <MapClickHandler onClear={onClearSelection} />
-      <CustomMapControls />
+      <CustomMapControls
+        isLocating={isLocatingUser}
+        hasUserLocation={Boolean(userLocation)}
+        onLocateUser={onLocateUser}
+      />
+
+      {/* Localização em tempo real do usuário ("Você está aqui") */}
+      {userLocation && (
+        <>
+          <Circle
+            center={[userLocation.lat, userLocation.lng]}
+            radius={Math.min(Math.max(userLocation.accuracy ?? 45, 25), 250)}
+            pathOptions={{
+              color: "#2563EB",
+              fillColor: "#3B82F6",
+              fillOpacity: 0.14,
+              weight: 1.5,
+            }}
+            interactive={false}
+          />
+          <Marker
+            position={[userLocation.lat, userLocation.lng]}
+            icon={icons.user}
+            zIndexOffset={1000}
+            interactive={false}
+          />
+        </>
+      )}
 
       {locais.map((local) => {
         const isSelected =

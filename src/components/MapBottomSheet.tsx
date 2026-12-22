@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import type { ItemSelecionadoMapa, TipoBloco } from "@/types";
 import { buildGoogleMapsUrl, buildWhatsAppUrl } from "@/lib/links";
+import {
+  calculateDistanceMeters,
+  formatDistance,
+  type UserCoords,
+} from "@/lib/geo";
 import { LocalFotosModal } from "./LocalFotosModal";
 
 const BADGE_BLOCO: Record<TipoBloco, { label: string; className: string }> = {
@@ -35,11 +40,13 @@ const BADGE_BLOCO: Record<TipoBloco, { label: string; className: string }> = {
 
 interface MapBottomSheetProps {
   itemSelecionado: ItemSelecionadoMapa | null;
+  userLocation?: UserCoords | null;
   onClose: () => void;
 }
 
 export function MapBottomSheet({
   itemSelecionado,
+  userLocation,
   onClose,
 }: MapBottomSheetProps) {
   const [imgErrorId, setImgErrorId] = useState<string | null>(null);
@@ -55,6 +62,16 @@ export function MapBottomSheet({
     const bloco = itemSelecionado.item;
     const badge = BADGE_BLOCO[bloco.tipo];
     const mapsUrl = buildGoogleMapsUrl(bloco.lat, bloco.lng);
+    const distanciaTexto = userLocation
+      ? formatDistance(
+          calculateDistanceMeters(
+            userLocation.lat,
+            userLocation.lng,
+            bloco.lat,
+            bloco.lng
+          )
+        )
+      : "";
 
     return (
       <div
@@ -78,6 +95,11 @@ export function MapBottomSheet({
               <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-800">
                 {bloco.circuito}
               </span>
+              {distanciaTexto && (
+                <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold text-blue-800">
+                  a {distanciaTexto}
+                </span>
+              )}
             </div>
 
             <button
@@ -131,6 +153,16 @@ export function MapBottomSheet({
 
   const local = itemSelecionado.item;
   const mapsUrl = buildGoogleMapsUrl(local.lat, local.lng);
+  const distanciaTexto = userLocation
+    ? formatDistance(
+        calculateDistanceMeters(
+          userLocation.lat,
+          userLocation.lng,
+          local.lat,
+          local.lng
+        )
+      )
+    : "";
   const whatsappUrl = buildWhatsAppUrl(
     local.whatsapp,
     `Olá! Vi ${local.nome} no Guia Folia BA e gostaria de mais informações.`
@@ -176,6 +208,11 @@ export function MapBottomSheet({
               <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-800">
                 {local.categoria}
               </span>
+              {distanciaTexto && (
+                <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold text-blue-800">
+                  a {distanciaTexto}
+                </span>
+              )}
             </div>
 
             <button

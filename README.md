@@ -18,6 +18,7 @@ Acesse:
 1. Crie/configure `.env.local` (baseado em `.env.example`) com:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `MAPBOX_ACCESS_TOKEN` *(somente no servidor — **não** use prefixo `NEXT_PUBLIC_`; os tiles do Mapbox são servidos pelo proxy `/api/mapbox/tiles/[z]/[x]/[y]` sem expor a chave no navegador)*
 2. No painel do Supabase, abra o **SQL Editor**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**.
 3. Crie seu usuário administrador em **Authentication → Users → Add user → Create new user** (marque **Auto Confirm User**).
 4. Entre em `/admin` com o e-mail e senha criados para gerenciar:
