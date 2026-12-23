@@ -50,6 +50,10 @@ body {
   border: none;
 }
 
+.leaflet-marker-icon.folia-marker-icon:focus {
+  outline: none;
+}
+
 @keyframes folia-pulse {
   0% {
     transform: scale(1);
@@ -63,6 +67,34 @@ body {
 
 .folia-pulse-ring {
   animation: folia-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Pulsar bem leve para empresas próximas (<= 500m), sem poluir o mapa */
+@keyframes folia-nearby-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  65% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.folia-nearby-ring {
+  animation: folia-nearby-pulse 2.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folia-pulse-ring,
+  .folia-nearby-ring {
+    animation: none;
+    opacity: 0.25;
+  }
 }
 
 @keyframes folia-sheet-up {

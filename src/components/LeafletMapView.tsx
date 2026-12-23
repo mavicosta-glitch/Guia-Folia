@@ -16,8 +16,11 @@ import type { Bloco, ItemSelecionadoMapa, LocalServico } from "@/types";
 import {
   SALVADOR_CENTRO,
   ZOOM_INICIAL,
+  calculateDistanceMeters,
   type UserCoords,
 } from "@/lib/geo";
+
+const PROXIMITY_PULSE_METERS = 500;
 
 export interface MapaFoco {
   lat: number;
@@ -35,34 +38,42 @@ function getBottomSheetOffsetPx(): number {
 
 function createLocalIcon(
   isPatrocinado: boolean,
-  isSelected: boolean
+  isSelected: boolean,
+  isNearby: boolean
 ): L.DivIcon {
   if (isPatrocinado) {
     const size = isSelected ? 44 : 40;
     const ring = isSelected
       ? "box-shadow: 0 0 0 4px rgba(234,179,8,0.45), 0 6px 14px rgba(15,23,42,0.35);"
       : "box-shadow: 0 4px 12px rgba(15,23,42,0.32);";
+    const pulseHtml = isNearby
+      ? `<span class="folia-nearby-ring" style="position:absolute;inset:0;border-radius:9999px;background:rgba(234,179,8,0.52);pointer-events:none;"></span>`
+      : "";
 
     return L.divIcon({
       className: "folia-marker-icon",
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
       html: `
-        <div style="
-          width:${size}px;
-          height:${size}px;
-          border-radius:9999px;
-          background:#EAB308;
-          border:3px solid #FFFFFF;
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          ${ring}
-          transition:transform 0.15s ease;
-        ">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="#0F172A" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
+        <div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;">
+          ${pulseHtml}
+          <div style="
+            position:relative;
+            width:${size}px;
+            height:${size}px;
+            border-radius:9999px;
+            background:#EAB308;
+            border:3px solid #FFFFFF;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            ${ring}
+            transition:transform 0.15s ease;
+          ">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#0F172A" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
         </div>
       `,
     });
@@ -72,24 +83,31 @@ function createLocalIcon(
   const ring = isSelected
     ? "box-shadow: 0 0 0 4px rgba(59,130,246,0.38), 0 4px 10px rgba(15,23,42,0.3);"
     : "box-shadow: 0 2px 8px rgba(15,23,42,0.28);";
+  const pulseHtml = isNearby
+    ? `<span class="folia-nearby-ring" style="position:absolute;inset:0;border-radius:9999px;background:${isSelected ? "rgba(37,99,235,0.48)" : "rgba(59,130,246,0.42)"};pointer-events:none;"></span>`
+    : "";
 
   return L.divIcon({
     className: "folia-marker-icon",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html: `
-      <div style="
-        width:${size}px;
-        height:${size}px;
-        border-radius:9999px;
-        background:${isSelected ? "#2563EB" : "#475569"};
-        border:2.5px solid #FFFFFF;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        ${ring}
-      ">
-        <div style="width:7px;height:7px;border-radius:9999px;background:#FFFFFF;"></div>
+      <div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;">
+        ${pulseHtml}
+        <div style="
+          position:relative;
+          width:${size}px;
+          height:${size}px;
+          border-radius:9999px;
+          background:${isSelected ? "#2563EB" : "#475569"};
+          border:2.5px solid #FFFFFF;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          ${ring}
+        ">
+          <div style="width:7px;height:7px;border-radius:9999px;background:#FFFFFF;"></div>
+        </div>
       </div>
     `,
   });
@@ -372,10 +390,14 @@ export default function LeafletMapView({
 }: LeafletMapViewProps) {
   const icons = useMemo(
     () => ({
-      freeDefault: createLocalIcon(false, false),
-      freeSelected: createLocalIcon(false, true),
-      sponsoredDefault: createLocalIcon(true, false),
-      sponsoredSelected: createLocalIcon(true, true),
+      freeDefault: createLocalIcon(false, false, false),
+      freeSelected: createLocalIcon(false, true, false),
+      freeNearby: createLocalIcon(false, false, true),
+      freeNearbySelected: createLocalIcon(false, true, true),
+      sponsoredDefault: createLocalIcon(true, false, false),
+      sponsoredSelected: createLocalIcon(true, true, false),
+      sponsoredNearby: createLocalIcon(true, false, true),
+      sponsoredNearbySelected: createLocalIcon(true, true, true),
       bloco: createBlocoIcon(),
       user: createUserLocationIcon(),
     }),
@@ -442,13 +464,30 @@ export default function LeafletMapView({
           itemSelecionado?.kind === "local" &&
           itemSelecionado.item.id === local.id;
 
+        const isNearby =
+          userLocation !== null &&
+          calculateDistanceMeters(
+            userLocation.lat,
+            userLocation.lng,
+            local.lat,
+            local.lng
+          ) <= PROXIMITY_PULSE_METERS;
+
         const markerIcon = local.isPatrocinado
-          ? isSelected
-            ? icons.sponsoredSelected
-            : icons.sponsoredDefault
-          : isSelected
-            ? icons.freeSelected
-            : icons.freeDefault;
+          ? isNearby
+            ? isSelected
+              ? icons.sponsoredNearbySelected
+              : icons.sponsoredNearby
+            : isSelected
+              ? icons.sponsoredSelected
+              : icons.sponsoredDefault
+          : isNearby
+            ? isSelected
+              ? icons.freeNearbySelected
+              : icons.freeNearby
+            : isSelected
+              ? icons.freeSelected
+              : icons.freeDefault;
 
         return (
           <Marker
@@ -456,7 +495,15 @@ export default function LeafletMapView({
             position={[local.lat, local.lng]}
             icon={markerIcon}
             zIndexOffset={
-              isSelected ? 800 : local.isPatrocinado ? 500 : 100
+              isSelected
+                ? 800
+                : local.isPatrocinado
+                  ? isNearby
+                    ? 600
+                    : 500
+                  : isNearby
+                    ? 250
+                    : 100
             }
             eventHandlers={{
               click: () => onSelectLocal(local),
